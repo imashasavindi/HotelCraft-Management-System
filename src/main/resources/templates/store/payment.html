@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Payment - HotelCraft</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2.5rem;
+            overflow-y: auto;
+            background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.05), transparent);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .payment-container {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2.5rem;
+            margin: auto;
+        }
+
+        .payment-details {
+            flex: 1;
+            min-width: 400px;
+        }
+
+        @media (max-width: 992px) {
+            .payment-container {
+                flex-direction: column;
+            }
+
+            .payment-details {
+                min-width: 100%;
+            }
+
+            .card.summary-card {
+                width: 100%;
+                max-width: 100%;
+            }
+        }
+
+        .header {
+            margin-bottom: 2rem;
+        }
+
+        .header h2 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin: 0;
+            background: var(--grad-analytics);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-sidebar);
+            border-radius: 1.5rem;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s;
+        }
+
+        .summary-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            background: var(--bg-body);
+            border: 1px solid var(--border-sidebar);
+            border-radius: 0.75rem;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 1rem;
+            transition: all 0.2s;
+            box-sizing: border-box;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .cart-summary {
+            background: rgba(30, 41, 59, 0.4);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .summary-row.total {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-sidebar);
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .pay-btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 1rem;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            transition: all 0.2s;
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2);
+        }
+
+        .pay-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(99, 102, 241, 0.3);
+        }
+
+        .pay-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .card-preview {
+            background: linear-gradient(135deg, #4f46e5, #9333ea);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-preview::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 60%);
+        }
+
+        .card-number {
+            font-size: 1.25rem;
+            letter-spacing: 0.2em;
+            word-spacing: 0.2em;
+            font-family: monospace;
+            margin-top: 2rem;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.9);
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border-sidebar);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1.5rem;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .error-message {
+            color: #f87171;
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+            display: none;
+            font-weight: 600;
+        }
+
+        .form-control.is-invalid {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            padding: 1rem 1.5rem;
+            border-radius: 1rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .form-control[readonly] {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            border-style: dashed;
+        }
+    </style>
+</head>
+
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar('store')}"></div>
+
+    <div class="main-content">
+        <div style="width: 100%; display: flex; justify-content: center; margin-bottom: 2rem;">
+            <div th:replace="~{fragments/nav_tabs :: nav_tabs('store')}"></div>
+        </div>
+        <div class="payment-container">
+            <div class="payment-details">
+                <div class="header">
+                    <h2>Checkout</h2>
+                    <p style="color: var(--text-muted);">Complete your booking with secure card payment</p>
+                </div>
+
+                <div th:if="${paymentErrors}" class="alert-error">
+                    <i data-lucide="alert-circle"></i>
+                    <div>
+                        <p style="margin: 0; font-weight: 700;">Validation Error</p>
+                        <ul style="margin: 0.25rem 0 0 0; padding-left: 1.25rem; font-size: 0.85rem;">
+                            <li th:each="err : ${paymentErrors}" th:text="${err.defaultMessage}"></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <form id="payment-form" th:action="@{/store/payment}" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="amount" id="total-amount-input">
+                        <input type="hidden" name="discountAmount" id="discount-amount-input">
+                        <input type="hidden" name="taxAmount" id="tax-amount-input">
+                        <input type="hidden" name="cartJson" id="cart-json-input">
+
+                        <div class="form-group">
+                            <label>Select Payment Method</label>
+                            <div
+                                style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 0.5rem;">
+                                <label class="method-option" id="method-card">
+                                    <input type="radio" name="paymentMethod" value="Card" checked
+                                        style="display: none;">
+                                    <i data-lucide="credit-card"></i>
+                                    <span>Card</span>
+                                </label>
+                                <label class="method-option" id="method-cod">
+                                    <input type="radio" name="paymentMethod" value="COD" style="display: none;">
+                                    <i data-lucide="truck"></i>
+                                    <span>COD</span>
+                                </label>
+                                <label class="method-option" id="method-bank">
+                                    <input type="radio" name="paymentMethod" value="Bank Transfer"
+                                        style="display: none;">
+                                    <i data-lucide="landmark"></i>
+                                    <span>Bank</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Card Fields -->
+                        <div id="card-fields">
+                            <div class="form-group">
+                                <label for="card-name">Cardholder Name</label>
+                                <input type="text" name="cardHolderName" id="card-name" class="form-control"
+                                    th:value="${user?.fullName}" placeholder="John Doe">
+                            </div>
+                            <div class="form-group">
+                                <label for="card-num">Card Number</label>
+                                <input type="text" name="cardNumber" id="card-num" class="form-control"
+                                    placeholder="0000 0000 0000 0000" maxlength="19">
+                                <div id="card-num-error" class="error-message">Card number must be exactly 16 digits.
+                                </div>
+                            </div>
+                            <div class="grid-2">
+                                <div class="form-group">
+                                    <label for="card-expiry">Expiry Date</label>
+                                    <input type="text" name="expiryDate" id="card-expiry" class="form-control"
+                                        placeholder="MM/YY" maxlength="5">
+                                    <div id="card-expiry-error" class="error-message">Invalid month or format (MM/YY).
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="card-cvv">CVV</label>
+                                    <input type="password" name="cvv" id="card-cvv" class="form-control"
+                                        placeholder="***" maxlength="3">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bank Transfer Fields -->
+                        <div id="bank-fields" style="display: none;">
+                            <div class="form-group">
+                                <label>Bank Details</label>
+                                <div
+                                    style="background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 0.75rem; font-size: 0.9rem; margin-bottom: 1rem;">
+                                    <strong>Bank:</strong> HotelCraft Central Bank<br>
+                                    <strong>Account:</strong> 1234-5678-9012<br>
+                                    <strong>Branch:</strong> Corporate Square
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="bank-slip">Upload Bank Slip</label>
+                                <input type="file" name="bankSlip" id="bank-slip" class="form-control"
+                                    accept="image/*,.pdf">
+                                <p style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.25rem;">Please scan
+                                    or take a
+                                    photo of your transaction receipt.</p>
+                            </div>
+                        </div>
+
+                        <!-- COD Info -->
+                        <div id="cod-info" style="display: none;">
+                            <div
+                                style="background: rgba(34, 197, 94, 0.1); padding: 1.5rem; border-radius: 1rem; border: 1px solid rgba(34, 197, 94, 0.2); margin-bottom: 1.5rem;">
+                                <div style="display: flex; gap: 1rem; align-items: start; color: #86efac;">
+                                    <i data-lucide="info" style="flex-shrink: 0;"></i>
+                                    <div>
+                                        <h4 style="margin: 0 0 0.5rem 0;">Cash on Delivery</h4>
+                                        <p style="margin: 0; font-size: 0.9rem; color: #f8fafc; opacity: 0.8;">You will
+                                            pay the total amount in cash when your order is delivered. Please ensure you
+                                            have the exact amount ready.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Delivery Options -->
+                        <div id="delivery-option-section" class="form-group">
+                            <label>Delivery Needed?</label>
+                            <div style="display: flex; gap: 2rem; margin-top: 0.5rem;">
+                                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                    <input type="radio" name="deliveryNeeded" value="true" class="delivery-toggle"> Yes
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                    <input type="radio" name="deliveryNeeded" value="false" class="delivery-toggle"
+                                        checked> No
+                                </label>
+                            </div>
+                        </div>
+
+                        <div id="delivery-details" style="display: none;">
+                            <div class="form-group">
+                                <label for="delivery-address">Delivery Address</label>
+                                <textarea name="deliveryAddress" id="delivery-address" class="form-control" rows="3"
+                                    placeholder="Enter your full delivery address"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="delivery-charges">Delivery Charges ($)</label>
+                                <input type="number" name="deliveryCharges" id="delivery-charges" class="form-control"
+                                    value="0.00" step="0.01"
+                                    th:readonly="${!#authorization.expression('hasRole(''ADMIN'')')}">
+                                <p style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.25rem;">Optional
+                                    fee for
+                                    shipping/handling.</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Payment Date</label>
+                            <input type="text" class="form-control"
+                                th:value="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}" disabled>
+                        </div>
+
+                        <button type="submit" class="pay-btn" id="submit-btn">
+                            <i data-lucide="shield-check"></i>
+                            Complete Secure Payment
+                        </button>
+                    </form>
+                    <div id="current-user-email" style="display: none;" th:text="${user?.email ?: 'anonymousUser'}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="order-summary summary-card"
+                style="width: 380px; position: sticky; top: 0; height: fit-content;">
+                <div class="summary-title" style="margin-top: 0;">
+                    <i data-lucide="shopping-bag"></i>
+                    Order Summary
+                </div>
+
+                <div class="card-preview" id="preview-section">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                        <i data-lucide="credit-card" size="32"></i>
+                        <span style="font-weight: 800; font-size: 0.9rem;">PLATINUM</span>
+                    </div>
+                    <div class="card-number" id="preview-number">•••• •••• •••• ••••</div>
+                    <div class="card-footer">
+                        <div>
+                            <div style="font-size: 0.6rem; opacity: 0.7;">Card Holder</div>
+                            <div id="preview-name" th:text="${#strings.toUpperCase(user?.fullName ?: 'NAME SURNAME')}">
+                                NAME SURNAME</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 0.6rem; opacity: 0.7;">Expires</div>
+                            <div id="preview-expiry">MM/YY</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="padding: 1.5rem;">
+                    <div class="summary-row">
+                        <span>Items Subtotal</span>
+                        <span id="sum-subtotal">$0.00</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Service Tax (5%)</span>
+                        <span id="sum-tax">$0.00</span>
+                    </div>
+                    <div class="summary-row" id="discount-summary-row" style="display: none; color: #4ade80;">
+                        <span>Discount</span>
+                        <span id="sum-discount">-$0.00</span>
+                    </div>
+                    <div id="delivery-summary-row" class="summary-row" style="display: none;">
+                        <span>Delivery Charges</span>
+                        <span id="sum-delivery">$0.00</span>
+                    </div>
+                    <div class="summary-row total">
+                        <span>Grand Total</span>
+                        <span id="sum-total">$0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Styles for Method Options -->
+    <style>
+        .method-option {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid var(--border-sidebar);
+            border-radius: 1rem;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-muted);
+        }
+
+        .method-option:hover {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: var(--primary);
+        }
+
+        .method-option.selected {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: var(--primary);
+            color: #818cf8;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.1);
+        }
+
+        .method-option i {
+            width: 24px;
+            height: 24px;
+        }
+
+        .method-option span {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        textarea.form-control {
+            resize: none;
+            overflow-y: auto;
+        }
+    </style>
+
+    <!-- Processing Overlay -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+        <h3>Processing Payment</h3>
+        <p style="color: var(--text-muted);">Please do not refresh the page...</p>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        function getDiscountSettings() {
+            const defaults = {
+                t1Min: 500, t1Pct: 5,
+                t2Min: 1000, t2Pct: 10
+            };
+            const stored = JSON.parse(localStorage.getItem('hotelcraft_discount_tiers') || '{}');
+            return {
+                t1Min: stored.t1Min !== undefined ? stored.t1Min : defaults.t1Min,
+                t1Pct: stored.t1Pct !== undefined ? stored.t1Pct : defaults.t1Pct,
+                t2Min: stored.t2Min !== undefined ? stored.t2Min : defaults.t2Min,
+                t2Pct: stored.t2Pct !== undefined ? stored.t2Pct : defaults.t2Pct
+            };
+        }
+
+        function getCartKey() {
+            const userEmail = document.getElementById('current-user-email')?.textContent || 'anonymousUser';
+            return `hotelcraft_cart_${userEmail}`;
+        }
+
+        // Load totals from local storage
+        function loadTotals() {
+            const cart = JSON.parse(localStorage.getItem(getCartKey()) || '[]');
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+            // Calculate discount based on same tiers as cart
+            const settings = getDiscountSettings();
+            let applicablePct = 0;
+            if (subtotal >= settings.t2Min && settings.t2Pct > 0) {
+                applicablePct = settings.t2Pct / 100;
+            } else if (subtotal >= settings.t1Min && settings.t1Pct > 0) {
+                applicablePct = settings.t1Pct / 100;
+            }
+            const discount = subtotal * applicablePct;
+            const subtotalLessDiscount = Math.max(0, subtotal - discount);
+
+            const tax = subtotalLessDiscount * 0.05;
+            const delivery = parseFloat(document.getElementById('delivery-charges').value) || 0;
+            const total = subtotalLessDiscount + tax + delivery;
+
+            document.getElementById('sum-subtotal').textContent = `$${subtotal.toFixed(2)}`;
+
+            const discountRow = document.getElementById('discount-summary-row');
+            if (discount > 0) {
+                discountRow.style.display = 'flex';
+                document.getElementById('sum-discount').textContent = `-$${discount.toFixed(2)}`;
+            } else {
+                discountRow.style.display = 'none';
+            }
+
+            document.getElementById('sum-tax').textContent = `$${tax.toFixed(2)}`;
+            document.getElementById('sum-delivery').textContent = `$${delivery.toFixed(2)}`;
+            document.getElementById('sum-total').textContent = `$${total.toFixed(2)}`;
+            document.getElementById('total-amount-input').value = total.toFixed(2);
+            document.getElementById('discount-amount-input').value = discount.toFixed(2);
+            document.getElementById('tax-amount-input').value = tax.toFixed(2);
+        }
+
+        // Method selection logic
+        document.querySelectorAll('.method-option').forEach(option => {
+            option.addEventListener('click', function () {
+                // Update UI selection
+                document.querySelectorAll('.method-option').forEach(o => o.classList.remove('selected'));
+                this.classList.add('selected');
+
+                // Select radio
+                const radio = this.querySelector('input[type="radio"]');
+                radio.checked = true;
+
+                // Toggle sections
+                const method = radio.value;
+                document.getElementById('card-fields').style.display = (method === 'Card') ? 'block' : 'none';
+                document.getElementById('bank-fields').style.display = (method === 'Bank Transfer') ? 'block' : 'none';
+                document.getElementById('cod-info').style.display = (method === 'COD') ? 'block' : 'none';
+
+                // Delivery logic for COD
+                if (method === 'COD') {
+                    document.getElementById('delivery-option-section').style.display = 'none';
+                    document.getElementById('delivery-details').style.display = 'block';
+                    document.getElementById('delivery-summary-row').style.display = 'flex';
+                    document.getElementById('delivery-address').required = true;
+                    // Reset radio to true for backend consistency though UI is hidden
+                    document.querySelector('input[name="deliveryNeeded"][value="true"]').checked = true;
+                } else {
+                    document.getElementById('delivery-option-section').style.display = 'block';
+                    // Re-evaluate based on radio
+                    toggleDeliveryFields();
+                }
+
+                // Show/Hide card preview icon/section
+                document.getElementById('preview-section').style.display = (method === 'Card') ? 'flex' : 'none';
+
+                // Update required fields
+                updateRequirements(method);
+                loadTotals();
+            });
+        });
+
+        // Delivery toggle logic
+        document.querySelectorAll('.delivery-toggle').forEach(radio => {
+            radio.addEventListener('change', toggleDeliveryFields);
+        });
+
+        function toggleDeliveryFields() {
+            const isNeeded = document.querySelector('input[name="deliveryNeeded"]:checked').value === 'true';
+            document.getElementById('delivery-details').style.display = isNeeded ? 'block' : 'none';
+            document.getElementById('delivery-summary-row').style.display = isNeeded ? 'flex' : 'none';
+            document.getElementById('delivery-address').required = isNeeded;
+            loadTotals();
+        }
+
+        document.getElementById('delivery-charges').addEventListener('input', loadTotals);
+
+        function updateRequirements(method) {
+            const cardInputs = document.querySelectorAll('#card-fields input');
+            const bankInput = document.querySelector('#bank-fields input[type="file"]'); // Only the file input is relevant for bank slip
+
+            cardInputs.forEach(input => input.required = (method === 'Card'));
+            if (bankInput) { // Check if bankInput exists before setting required
+                bankInput.required = (method === 'Bank Transfer');
+            }
+            // Delivery address requirement is handled by toggleDeliveryFields() and COD logic
+        }
+
+        // Initial selection
+        document.getElementById('method-card').classList.add('selected');
+        updateRequirements('Card');
+
+        // Live card preview
+        document.getElementById('card-name').addEventListener('input', e => {
+            document.getElementById('preview-name').textContent = e.target.value.toUpperCase() || 'NAME SURNAME';
+        });
+
+        document.getElementById('card-num').addEventListener('input', e => {
+            let val = e.target.value.replace(/\D/g, '');
+            let formatted = val.match(/.{1,4}/g)?.join(' ') || '';
+            e.target.value = formatted;
+            document.getElementById('preview-number').textContent = formatted || '•••• •••• •••• ••••';
+        });
+
+        document.getElementById('card-expiry').addEventListener('input', e => {
+            let val = e.target.value.replace(/\D/g, '');
+            if (val.length >= 2) {
+                val = val.substring(0, 2) + '/' + val.substring(2, 4);
+            }
+            e.target.value = val;
+            document.getElementById('preview-expiry').textContent = val || 'MM/YY';
+        });
+
+        // Form submission
+        document.getElementById('payment-form').addEventListener('submit', function (e) {
+            const method = document.querySelector('input[name="paymentMethod"]:checked').value;
+
+            if (method === 'Card') {
+                let isValid = true;
+                const cardNumInput = document.getElementById('card-num');
+                const cardExpiryInput = document.getElementById('card-expiry');
+                const cardNumError = document.getElementById('card-num-error');
+                const cardExpiryError = document.getElementById('card-expiry-error');
+
+                // Reset errors
+                cardNumInput.classList.remove('is-invalid');
+                cardExpiryInput.classList.remove('is-invalid');
+                cardNumError.style.display = 'none';
+                cardExpiryError.style.display = 'none';
+
+                // Validate Card Number (16 digits)
+                const cardNumRaw = cardNumInput.value.replace(/\s/g, '');
+                if (cardNumRaw.length !== 16 || !/^\d+$/.test(cardNumRaw)) {
+                    cardNumInput.classList.add('is-invalid');
+                    cardNumError.style.display = 'block';
+                    isValid = false;
+                }
+
+                // Validate Expiry (MM/YY, Month 01-12)
+                const expiryVal = cardExpiryInput.value;
+                const expiryMatch = expiryVal.match(/^(0[1-9]|1[0-2])\/\d{2}$/);
+                if (!expiryMatch) {
+                    cardExpiryInput.classList.add('is-invalid');
+                    cardExpiryError.style.display = 'block';
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                    return;
+                }
+            }
+
+            // Serialize cart to hidden input
+            const cart = JSON.parse(localStorage.getItem(getCartKey()) || '[]');
+            const simplified = cart.map(item => ({ id: item.id, quantity: item.quantity }));
+            document.getElementById('cart-json-input').value = JSON.stringify(simplified);
+
+            document.getElementById('loading-overlay').style.display = 'flex';
+            // Clear cart from local storage
+            localStorage.removeItem(getCartKey());
+        });
+
+        loadTotals();
+    </script>
+</body>
+
+</html>

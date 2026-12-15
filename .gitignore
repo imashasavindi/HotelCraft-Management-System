@@ -1,17 +1,20 @@
-target/
-pom.xml.tag
-pom.xml.releaseBackup
-pom.xml.versionsBackup
-pom.xml.next
-release.properties
-dependency-reduced-pom.xml
-buildNumber.properties
-.mvn/timing.properties
-# https://maven.apache.org/tools/wrapper/#Usage_with_or_without_Binary_JAR
-.mvn/wrapper/maven-wrapper.jar
-
-# Eclipse m2e generated files
-# Eclipse Core
-.project
-# JDT-specific (Eclipse Java Development Tools)
-.classpath
+# Build output
+/target/
+*.class
+*.jar
+*.war
+# Local IDE settings
+.idea/
+.vscode/
+*.iml
+# Local credentials and configuration
+.env
+.env.*
+application-local.properties
+application-local.yml
+# User uploads and logs
+/uploads/
+*.log
+# OS metadata
+.DS_Store
+Thumbs.db

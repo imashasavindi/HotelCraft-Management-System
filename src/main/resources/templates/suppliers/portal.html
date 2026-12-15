@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supplier Portal - HotelCraft</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            transition: all 0.3s;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2.5rem;
+            overflow-y: auto;
+            background: var(--mesh-gradient);
+            background-size: 200% 200%;
+            animation: meshMove 15s ease infinite;
+        }
+
+        @keyframes meshMove {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 3rem;
+        }
+
+        .header h2 {
+            font-size: 2.25rem;
+            font-weight: 800;
+            margin: 0;
+            background: var(--grad-inventory);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 1.25rem;
+            border: 1px solid var(--border-sidebar);
+            transition: all 0.3s;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+        }
+
+        .portal-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 1.5rem;
+            border: 1px solid var(--border-sidebar);
+            padding: 1.75rem;
+            box-shadow: var(--card-shadow);
+        }
+
+        .card-header {
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-header h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 1rem;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-sidebar);
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status-pill {
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .status-new {
+            background: rgba(99, 102, 241, 0.1);
+            color: #818cf8;
+        }
+
+        .status-processing {
+            background: rgba(245, 158, 11, 0.1);
+            color: #f59e0b;
+        }
+
+        .status-delivered {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+
+        .action-link {
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #10b981;
+        }
+
+        .notifications-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .notification-item {
+            display: flex;
+            gap: 1rem;
+            position: relative;
+        }
+
+        .notification-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-top: 5px;
+            flex-shrink: 0;
+        }
+
+        .dot-blue {
+            background: #6366f1;
+        }
+
+        .dot-green {
+            background: #10b981;
+        }
+
+        .dot-amber {
+            background: #f59e0b;
+        }
+
+        .notification-content p {
+            margin: 0;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .notification-content span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .products-section {
+            margin-top: 2rem;
+        }
+
+        .toggle {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--nav-item-hover-bg);
+            transition: .4s;
+            border-radius: 20px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 14px;
+            width: 14px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background: var(--grad-analytics);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+    </style>
+</head>
+
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar('supplier-portal')}"></div>
+
+    <div class="main-content">
+        <div th:replace="~{fragments/supplier_tabs :: supplier_tabs('portal')}"></div>
+        <div class="header">
+            <div>
+                <h2>Supplier Portal</h2>
+                <div style="color: var(--text-muted); margin-top: 0.5rem;">Manage orders, pricing and notifications
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn-primary"
+                    style="padding: 0.75rem 1.5rem; border-radius: 0.75rem; border: none; background: var(--grad-inventory); color: white; font-weight: 700; cursor: pointer;">Settings</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">New Orders</div>
+                <div class="stat-value" th:text="${newOrders}">3</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Delivered</div>
+                <div class="stat-value" th:text="${deliveredCount}">1</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Active Products</div>
+                <div class="stat-value" style="color: #6366f1;" th:text="${activeProducts}">7</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Unread Alerts</div>
+                <div class="stat-value" style="color: #ef4444;" th:text="${unreadAlerts}">3</div>
+            </div>
+        </div>
+
+        <div class="portal-grid">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Incoming orders</h3>
+                    <span
+                        style="font-size: 0.75rem; color: #818cf8; background: rgba(99, 102, 241, 0.1); padding: 0.25rem 0.6rem; border-radius: 999px; font-weight: 700;"
+                        th:text="${newOrders} + ' new'">3 new</span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order</th>
+                            <th>Item</th>
+                            <th>Qty</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="order : ${orders}">
+                            <td class="contract-title" th:text="${order.id}">ORD-841</td>
+                            <td th:text="${order.item}">Fresh Tomatoes</td>
+                            <td th:text="${order.quantity}">25 kg</td>
+                            <td>
+                                <span class="status-pill" th:classappend="|status-${order.status.toLowerCase()}|"
+                                    th:text="${order.status}">New</span>
+                            </td>
+                            <td>
+                                <a href="#" class="action-link" th:if="${order.status == 'NEW'}">Process</a>
+                                <a href="#" class="action-link" style="color: #6366f1;"
+                                    th:if="${order.status == 'PROCESSING'}">Ship</a>
+                                <a href="#" class="action-link" style="color: var(--text-muted);"
+                                    th:if="${order.status == 'DELIVERED'}">Done</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Notifications</h3>
+                </div>
+                <div class="notifications-list">
+                    <div class="notification-item">
+                        <div class="notification-dot dot-blue"></div>
+                        <div class="notification-content">
+                            <p><strong>New Order #ORD-841 received</strong></p>
+                            <span>25 kg Fresh Tomatoes — confirm processing</span>
+                        </div>
+                    </div>
+                    <div class="notification-item">
+                        <div class="notification-dot dot-green"></div>
+                        <div class="notification-content">
+                            <p><strong>Sparkling Water sold</strong></p>
+                            <span>300 units deducted — update availability</span>
+                        </div>
+                    </div>
+                    <div class="notification-item">
+                        <div class="notification-dot dot-amber"></div>
+                        <div class="notification-content">
+                            <p><strong>Low stock: Bleach Solution</strong></p>
+                            <span>4 L remaining — reorder triggered</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card products-section">
+            <div class="card-header">
+                <h3>Product availability & pricing</h3>
+                <span style="font-size: 0.75rem; color: var(--text-muted);">Click price to edit</span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Price</th>
+                        <th>Unit</th>
+                        <th>Lead</th>
+                        <th>Available</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="prod : ${products}">
+                        <td class="contract-title" th:text="${prod.name}">Fresh Tomatoes</td>
+                        <td th:text="'$' + ${#numbers.formatDecimal(prod.price, 1, 2)}">$2.50</td>
+                        <td th:text="${prod.unit}">kg</td>
+                        <td th:text="${prod.lead}">1 day</td>
+                        <td>
+                            <label class="toggle">
+                                <input type="checkbox" th:checked="${prod.available}">
+                                <span class="slider"></span>
+                            </label>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

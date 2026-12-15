@@ -1,0 +1,108 @@
+<div th:fragment="supplier_tabs(activeTab)" class="supplier-tabs-container">
+    <style>
+        .supplier-tabs-container {
+            margin-bottom: 2.5rem;
+            display: flex;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .supplier-tabs {
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 0.5rem;
+            border-radius: 1.5rem;
+            display: inline-flex;
+            gap: 0.5rem;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+
+        [data-theme="light"] .supplier-tabs {
+            background: rgba(255, 255, 255, 0.7);
+            border-color: rgba(0, 0, 0, 0.05);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        }
+
+        .supplier-tab-link {
+            padding: 0.85rem 1.75rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.9rem;
+            border-radius: 1.15rem;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .supplier-tab-link i {
+            width: 20px;
+            height: 20px;
+            stroke-width: 2.5px;
+        }
+
+        .supplier-tab-link:hover:not(.active) {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateY(-1px);
+        }
+
+        .supplier-tab-link.active {
+            color: white !important;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            transform: scale(1.02);
+        }
+
+        /* Distinct UI Identities for each section */
+        .supplier-tab-link.active.suppliers {
+            background: var(--grad-analytics);
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .supplier-tab-link.active.contracts {
+            background: var(--grad-profile);
+            box-shadow: 0 8px 20px rgba(139, 92, 246, 0.4);
+        }
+
+        .supplier-tab-link.active.portal {
+            background: var(--grad-inventory);
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);
+        }
+
+        .supplier-tab-link.active i {
+            animation: iconPulse 2s infinite;
+        }
+
+        @keyframes iconPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+        }
+    </style>
+
+    <div class="supplier-tabs">
+        <a th:href="@{/suppliers}" class="supplier-tab-link suppliers"
+            th:classappend="${activeTab == 'suppliers' ? 'active' : ''}">
+            <i data-lucide="truck"></i>
+            <span>Suppliers</span>
+        </a>
+        <a th:href="@{/suppliers/contracts}" class="supplier-tab-link contracts"
+            th:classappend="${activeTab == 'contracts' ? 'active' : ''}">
+            <i data-lucide="file-text"></i>
+            <span>Contracts</span>
+        </a>
+        <a th:href="@{/suppliers/portal}" class="supplier-tab-link portal"
+            th:classappend="${activeTab == 'portal' ? 'active' : ''}">
+            <i data-lucide="layout"></i>
+            <span>Supplier Portal</span>
+        </a>
+    </div>
+</div>

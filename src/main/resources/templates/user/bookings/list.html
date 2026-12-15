@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings - HotelCraft</title>
+    <meta name="_csrf" th:content="${_csrf.token}" />
+    <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2.5rem;
+            overflow-y: auto;
+            background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.05), transparent);
+        }
+
+        .header {
+            margin-bottom: 2.5rem;
+        }
+
+        .header h2 {
+            font-size: 2.25rem;
+            font-weight: 800;
+            margin: 0;
+            background: var(--grad-dashboard);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+        }
+
+        .booking-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-sidebar);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: grid;
+            grid-template-columns: 80px 1fr 150px 150px;
+            align-items: center;
+            gap: 2rem;
+            transition: all 0.3s;
+        }
+
+        .booking-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .booking-icon {
+            width: 60px;
+            height: 60px;
+            background: rgba(99, 102, 241, 0.1);
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+        }
+
+        .booking-info h4 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.1rem;
+        }
+
+        .booking-id {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-family: monospace;
+        }
+
+        .status-pill {
+            padding: 0.35rem 0.875rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .status-approved {
+            background: rgba(34, 197, 94, 0.1);
+            color: #4ade80;
+        }
+
+        .status-pending {
+            background: rgba(234, 179, 8, 0.1);
+            color: #fde047;
+        }
+
+        .amount {
+            font-weight: 800;
+            font-size: 1.25rem;
+            text-align: right;
+            color: var(--primary);
+        }
+
+        .alert {
+            padding: 1rem 1.5rem;
+            border-radius: 1rem;
+            margin-bottom: 2rem;
+            background: rgba(34, 197, 94, 0.1);
+            color: #86efac;
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-edit {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-edit:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-delete {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid #ef4444;
+            color: #ef4444;
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .btn-delete:hover {
+            background: #ef4444;
+            color: white;
+        }
+
+        .notification-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(34, 197, 94, 0.1);
+            color: #4ade80;
+            padding: 0.25rem 0.6rem;
+            border-radius: 0.5rem;
+            font-size: 0.7rem;
+            margin-top: 0.5rem;
+        }
+
+        .btn-invoice {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .btn-invoice:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: #1e293b;
+            border: 1px solid var(--border);
+            border-radius: 2rem;
+            width: 90%;
+            max-width: 600px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            position: relative;
+            color: var(--text);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .modal-close:hover {
+            color: var(--text);
+        }
+
+        .invoice-container {
+            background: white;
+            color: #1e293b;
+            padding: 2rem;
+            border-radius: 1rem;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 1rem;
+        }
+
+        .invoice-table {
+            width: 100%;
+            margin-bottom: 2rem;
+        }
+
+        .invoice-table th {
+            color: #64748b;
+            border-bottom: 1px solid #f1f5f9;
+            padding: 0.75rem 0;
+        }
+
+        .invoice-table td {
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #f8fafc;
+        }
+
+        .invoice-summary {
+            display: flex;
+            justify-content: flex-end;
+            gap: 2rem;
+        }
+
+        .summary-item {
+            text-align: right;
+        }
+
+        .thank-you {
+            margin-top: 2rem;
+            text-align: center;
+            font-style: italic;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar('bookings')}"></div>
+
+    <div class="main-content">
+        <div class="header">
+            <h2>My Bookings</h2>
+            <p style="color: var(--text-muted);">Track your past and current hotel asset bookings</p>
+        </div>
+
+        <div th:if="${success}" class="alert">
+            <i data-lucide="check-circle"></i>
+            <span th:text="${success}"></span>
+        </div>
+
+        <div th:if="${error}" class="alert alert-error">
+            <i data-lucide="alert-circle"></i>
+            <span th:text="${error}"></span>
+        </div>
+
+        <div th:each="booking : ${bookings}" class="booking-card">
+            <div class="booking-icon">
+                <i data-lucide="package"></i>
+            </div>
+            <div class="booking-info">
+                <h4 th:text="${booking.roomType == 'Store Purchase' and !#lists.isEmpty(booking.items) ? 
+                    #strings.listJoin(booking.items.![product.name + ' (x' + quantity + ')'], ', ') : 
+                    booking.roomType}"></h4>
+                <div class="booking-id">ID: [[${booking.id}]] • [[${#temporals.format(booking.createdAt,
+                    'yyyy-MM-dd')}]]</div>
+                <div
+                    style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.4rem;">
+                    <span th:if="${booking.items != null and !#lists.isEmpty(booking.items)}"
+                        style="color: var(--primary); font-weight: 500;">
+                        <i data-lucide="layers" size="14" style="vertical-align: middle;"></i>
+                        [[${#strings.listJoin(booking.items.![product.name + ' (x' + quantity + ')'], ', ')}]]
+                    </span>
+                    <span th:if="${booking.deliveryDate != null}">
+                        <i data-lucide="truck" size="14" style="vertical-align: middle;"></i> Delivery:
+                        [[${booking.deliveryDate}]]
+                    </span>
+                </div>
+                <div th:if="${booking.status == 'Approved'}" class="notification-badge">
+                    <i data-lucide="bell" size="12"></i>
+                    Payment Successful
+                </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; align-items: center;">
+                <span class="status-pill"
+                    th:classappend="${booking.status == 'Approved' ? 'status-approved' : (booking.status == 'Pending' ? 'status-pending' : '')}">
+                    <i th:if="${booking.status == 'Approved'}" data-lucide="check-circle" size="14"
+                        style="vertical-align: middle;"></i>
+                    <i th:if="${booking.status == 'Pending'}" data-lucide="clock" size="14"
+                        style="vertical-align: middle;"></i>
+                    <span th:text="${booking.status}"></span>
+                </span>
+                <a th:if="${booking.status == 'Pending'}" th:href="@{/bookings/edit/{id}(id=${booking.id})}"
+                    class="btn-edit">
+                    <i data-lucide="edit-3" size="12"></i> Edit
+                </a>
+                <button th:if="${booking.status == 'Pending'}" th:onclick="'confirmDelete(' + ${booking.id} + ')'"
+                    class="btn-delete">
+                    <i data-lucide="trash-2" size="12"></i> Delete
+                </button>
+                <button th:if="${booking.status == 'Approved'}" class="btn-invoice"
+                    th:attr="data-id=${booking.id},
+                                data-customer=${booking.customerName ?: (user != null ? user.fullName : 'Guest')},
+                                data-date=${booking.approvalDate != null ? #temporals.format(booking.approvalDate, 'yyyy-MM-dd') : #temporals.format(booking.createdAt, 'yyyy-MM-dd')},
+                                data-phone=${user != null ? user.phone : 'N/A'},
+                                data-payment=${booking.paymentMethod ?: 'Credit Card'},
+                                data-status=${booking.status},
+                                data-total=${booking.totalAmount},
+                                data-discount=${booking.discount ?: 0},
+                                data-items=${#strings.listJoin(booking.items.![product.name + ':' + quantity + ':' + unitPrice + ':' + subtotal], '|')}" onclick="viewInvoice(this)">
+                    <i data-lucide="file-text" size="12"></i> Invoice
+                </button>
+            </div>
+            <div class="amount" th:text="'$' + ${booking.totalAmount}"></div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(bookings)}" style="text-align: center; padding: 5rem; color: var(--text-muted);">
+            <i data-lucide="calendar-x" size="48" style="opacity: 0.3; margin-bottom: 1rem;"></i>
+            <h3>No bookings found</h3>
+            <p>You haven't made any bookings yet. Visit the store to start!</p>
+        </div>
+    </div>
+
+    <!-- Invoice Modal -->
+    <div id="invoiceModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="margin: 0;">My Booking Invoice</h3>
+                <button class="modal-close" onclick="closeModal()">
+                    <i data-lucide="x" size="24"></i>
+                </button>
+            </div>
+            <div id="invoicePrintArea" class="invoice-container">
+                <div class="invoice-header">
+                    <div>
+                        <h4 style="margin: 0; color: #6366f1;">HotelCraft</h4>
+                        <p style="font-size: 0.8rem; margin: 0.2rem 0; color: #1e293b;">Invoice #<span
+                                id="invId"></span></p>
+                    </div>
+                    <div style="text-align: right;">
+                        <p style="font-size: 0.8rem; margin: 0; color: #64748b;">Date: <span id="invDate"></span></p>
+                        <p style="font-size: 0.8rem; margin: 0; color: #64748b;">Phone: +94 740860141</p>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.5rem; color: #1e293b;">
+                    <p style="font-size: 0.9rem; margin-bottom: 0.5rem;"><strong>Customer:</strong> <span
+                            id="invCustomer"></span></p>
+                    <p style="font-size: 0.9rem; margin: 0;"><strong>Payment Method:</strong> <span
+                            id="invPayment"></span></p>
+                    <p style="font-size: 0.9rem; margin: 0;"><strong>Status:</strong> <span id="invStatus"
+                            style="color: #22c55e; font-weight: 700;"></span></p>
+                </div>
+
+                <table class="invoice-table">
+                    <thead>
+                        <tr>
+                            <th align="left">Description</th>
+                            <th align="center">Qty</th>
+                            <th align="right">Price</th>
+                            <th align="right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invItems">
+                        <!-- Items will be injected here -->
+                    </tbody>
+                </table>
+
+                <div class="invoice-summary" style="color: #1e293b;">
+                    <div>
+                        <div class="summary-item">
+                            <span style="color: #64748b;">Subtotal:</span>
+                            <span id="invSubtotal"
+                                style="font-weight: 600; min-width: 80px; display: inline-block;"></span>
+                        </div>
+                        <div class="summary-item">
+                            <span style="color: #ef4444;">Discount:</span>
+                            <span id="invDiscount"
+                                style="font-weight: 600; min-width: 80px; display: inline-block;"></span>
+                        </div>
+                        <div class="summary-item">
+                            <span style="color: #64748b;">Tax (5%):</span>
+                            <span id="invTax" style="font-weight: 600; min-width: 80px; display: inline-block;"></span>
+                        </div>
+                        <div class="summary-item"
+                            style="margin-top: 0.5rem; padding-top: 0.5rem; border-top: 2px solid #f1f5f9;">
+                            <span style="font-weight: 800; font-size: 1.1rem;">Total:</span>
+                            <span id="invTotal"
+                                style="font-weight: 800; font-size: 1.1rem; color: #6366f1; min-width: 80px; display: inline-block;"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="thank-you">
+                    Thank you for your transaction with HotelCraft!
+                </div>
+            </div>
+
+            <div style="margin-top: 2rem; display: flex; justify-content: flex-end; gap: 1rem;">
+                <button class="btn-edit" style="background: transparent;" onclick="closeModal()">Close</button>
+                <button class="btn-edit" style="background: var(--primary); color: white;" onclick="window.print()">
+                    <i data-lucide="printer" size="14" style="margin-right: 4px;"></i> Print Invoice
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <form id="deleteForm" method="POST" style="display: none;"></form>
+
+    <script>
+        lucide.createIcons();
+
+        function confirmDelete(id) {
+            if (confirm('Are you sure you want to delete this booking? This action cannot be undone.')) {
+                const form = document.getElementById('deleteForm');
+                form.action = '/bookings/delete/' + id;
+
+                // Add CSRF token
+                const csrfToken = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = '_csrf';
+                csrfInput.value = csrfToken;
+                form.innerHTML = ''; // Clear previous content
+                form.appendChild(csrfInput);
+
+                form.submit();
+            }
+        }
+
+        function viewInvoice(btn) {
+            try {
+                const data = btn.dataset;
+                document.getElementById('invId').innerText = data.id || 'N/A';
+                document.getElementById('invCustomer').innerText = data.customer || 'Guest';
+                document.getElementById('invDate').innerText = data.date || 'N/A';
+                document.getElementById('invPayment').innerText = data.payment || 'Credit Card';
+                document.getElementById('invStatus').innerText = data.status || 'Approved';
+
+                const itemsBody = document.getElementById('invItems');
+                itemsBody.innerHTML = '';
+
+                const itemsStr = data.items || '';
+                const items = itemsStr ? itemsStr.split('|').map(s => {
+                    const parts = s.split(':');
+                    return {
+                        name: parts[0],
+                        qty: parseInt(parts[1]),
+                        price: parseFloat(parts[2]),
+                        subtotal: parseFloat(parts[3])
+                    };
+                }) : [];
+
+                const itemsTotal = items.reduce((acc, item) => acc + item.subtotal, 0);
+                const total = parseFloat(data.total) || 0;
+                const discount = parseFloat(data.discount) || 0;
+                const subtotal = itemsTotal || total; // Fallback for old bookings
+                const tax = (subtotal - discount) * 0.05;
+
+                if (items.length > 0) {
+                    items.forEach(item => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${item.name}</td>
+                            <td align="center">${item.qty}</td>
+                            <td align="right">$${item.price.toFixed(2)}</td>
+                            <td align="right">$${item.subtotal.toFixed(2)}</td>
+                        `;
+                        itemsBody.appendChild(row);
+                    });
+                } else {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>Booking Services & Items</td>
+                        <td align="center">1</td>
+                        <td align="right">$${subtotal.toFixed(2)}</td>
+                        <td align="right">$${subtotal.toFixed(2)}</td>
+                    `;
+                    itemsBody.appendChild(row);
+                }
+
+                document.getElementById('invSubtotal').innerText = '$' + subtotal.toFixed(2);
+                document.getElementById('invDiscount').innerText = '-$' + discount.toFixed(2);
+                document.getElementById('invTax').innerText = '$' + tax.toFixed(2);
+                document.getElementById('invTotal').innerText = '$' + total.toFixed(2);
+
+                document.getElementById('invoiceModal').style.display = 'flex';
+                lucide.createIcons();
+            } catch (e) {
+                console.error('Invoice error:', e);
+                alert('Could not open invoice.');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('invoiceModal').style.display = 'none';
+        }
+    </script>
+</body>
+
+</html>
